@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>REDGRAM — Create, Watch, Share & Shine!</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Hind Siliguri', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            redgram: {
+              DEFAULT: '#FF1E2D',
+              dark: '#C90012',
+              glow: 'rgba(255, 30, 45, 0.35)',
+              bg: '#0A0A0A',
+              card: '#141414',
+              surface: '#1F1F1F'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', 'Hind Siliguri', system-ui, sans-serif;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Mobile-first app shell centered nicely on larger screens */
+    .app-shell {
+      width: 100%;
+      height: 100dvh;
+      max-width: 480px;
+      margin: 0 auto;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    @media (min-width: 640px) {
+      body {
+        background: radial-gradient(circle at 20% 10%, rgba(255, 30, 45, 0.2), transparent 45%),
+                    radial-gradient(circle at 80% 90%, rgba(255, 30, 45, 0.12), transparent 40%),
+                    #050505;
+      }
+      .app-shell {
+        height: min(100dvh, 920px);
+        margin-top: max(0px, calc((100dvh - 920px) / 2));
+        border-radius: 28px;
+        box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      }
+    }
+
+    /* Smooth animations */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up { animation: fadeUp 0.24s ease-out forwards; }
+
+    @keyframes pulseRed {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 30, 45, 0.6); }
+      50% { box-shadow: 0 0 0 8px rgba(255, 30, 45, 0); }
+    }
+    .pulse-red { animation: pulseRed 1.8s infinite; }
+
+    /* Snap scroll for Shorts */
+    .shorts-snap {
+      scroll-snap-type: y mandatory;
+      overflow-y: scroll;
+    }
+    .short-card {
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+    }
+  </style>
+</head>
+<body class="bg-white dark:bg-[#050505] text-slate-900 dark:text-white transition-colors duration-200">
+
+  <div id="app" class="app-shell bg-slate-50 dark:bg-[#0A0A0A] transition-colors duration-200">
+
+    <!-- ==================== TOP HEADER ==================== -->
+    <header class="shrink-0 h-14 px-3.5 flex items-center justify-between border-b border-slate-200 dark:border-white/10 bg-white/95 dark:bg-[#0A0A0A]/95 backdrop-blur-md z-20">
+      <div class="flex items-center gap-2 cursor-pointer" onclick="switchTab('home')">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-[#FF1E2D] to-[#99000C] flex items-center justify-center shadow-lg shadow-red-600/30">
+          <i class="fa-solid fa-play text-white text-xs ml-0.5"></i>
+        </div>
+        <div class="leading-tight">
+          <h1 class="text-base font-black tracking-tight flex items-center">
+            <span class="text-[#FF1E2D]">RED</span><span>GRAM</span>
+          </h1>
+          <p class="text-[9px] font-medium text-slate-500 dark:text-slate-400 hidden xs:block" data-i18n="tagline">
+            Create, Watch, Share & Shine!
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <!-- Language Switcher -->
+        <button onclick="cycleLanguage()" title="Switch Language" class="px-2 py-1 rounded-lg text-[11px] font-extrabold bg-slate-200 dark:bg-[#1F1F1F] text-slate-800 dark:text-white hover:bg-red-500/20 transition">
+          <span id="lang-badge">EN</span>
+        </button>
+        <!-- Theme Toggle -->
+        <button onclick="toggleTheme()" title="Toggle Dark/Light Mode" class="w-8 h-8 rounded-lg bg-slate-200 dark:bg-[#1F1F1F] flex items-center justify-center text-slate-700 dark:text-amber-400 hover:bg-red-500/20 transition">
+          <i id="theme-icon" class="fa-solid fa-sun text-xs"></i>
+        </button>
+        <!-- Notifications -->
+        <button onclick="openModal('notifications-modal')" class="relative w-8 h-8 rounded-lg bg-slate-200 dark:bg-[#1F1F1F] flex items-center justify-center text-slate-700 dark:text-white hover:bg-red-500/20 transition">
+          <i class="fa-regular fa-bell text-sm"></i>
+          <span id="notif-dot" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#FF1E2D]"></span>
+        </button>
+        <!-- Safety / Settings -->
+        <button onclick="openModal('settings-modal')" title="Privacy & Settings" class="w-8 h-8 rounded-lg bg-slate-200 dark:bg-[#1F1F1F] flex items-center justify-center text-slate-700 dark:text-white hover:bg-red-500/20 transition">
+          <i class="fa-solid fa-shield-halved text-xs text-[#FF1E2D]"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== MAIN SCROLLABLE VIEWPORT ==================== -->
+    <main id="main-viewport" class="flex-1 overflow-y-auto no-scrollbar relative">
+
+      <!-- 1. HOME SCREEN -->
+      <section id="tab-home" class="pb-6 animate-fade-up">
+        <!-- Search Bar with Voice Search UI -->
+        <div class="px-3 pt-3 pb-2">
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1">
+              <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+              <input id="home-search" type="text" oninput="renderHomeFeed()" placeholder="Search videos, creators, music..." class="w-full pl-9 pr-3 py-2.5 rounded-full bg-slate-200/80 dark:bg-[#1A1A1A] border border-slate-300 dark:border-white/10 text-xs focus:outline-none focus:ring-2 focus:ring-[#FF1E2D]" />
+            </div>
+            <button onclick="triggerVoiceSearch()" title="Voice Search" class="w-9 h-9 rounded-full bg-slate-200 dark:bg-[#1A1A1A] border border-slate-300 dark:border-white/10 flex items-center justify-center text-[#FF1E2D] hover:bg-[#FF1E2D] hover:text-white transition shrink-0">
+              <i class="fa-solid fa-microphone text-sm"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Category Pills -->
+        <div id="category-pills" class="px-3 pb-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar"></div>
+
+        <!-- Quick Promo / Live Banner -->
+        <div class="mx-3 mb-3 p-3 rounded-2xl bg-gradient-to-r from-[#FF1E2D]/15 via-[#1A1A1A] to-black border border-[#FF1E2D]/30 flex items-center justify-between gap-2 text-white">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-[#FF1E2D] flex items-center justify-center shrink-0 pulse-red">
+              <i class="fa-solid fa-tower-broadcast text-sm"></i>
+            </div>
+            <div>
+              <p class="text-xs font-extrabold" data-i18n="monetize_banner">Start from 0 & Grow Globally</p>
+              <p class="text-[10px] text-slate-300">Track 1K Subs & 5K Watch Hrs in Studio</p>
+            </div>
+          </div>
+          <button onclick="switchTab('studio')" class="px-3 py-1.5 rounded-xl bg-[#FF1E2D] hover:bg-[#C90012] text-white text-[11px] font-bold shrink-0 transition">
+            Studio
+          </button>
+        </div>
+
+        <!-- Video Feed Cards -->
+        <div id="home-feed" class="space-y-4 px-0 sm:px-2"></div>
+      </section>
+
+      <!-- 2. SHORTS FEED -->
+      <section id="tab-shorts" class="hidden h-full relative bg-black text-white">
+        <div class="absolute top-3 left-3 z-20 flex items-center gap-2 bg-black/50 backdrop-blur-md px-3 py-1 rounded-full border border-white/15">
+          <i class="fa-solid fa-bolt text-[#FF1E2D] text-xs"></i>
+          <span class="text-xs font-extrabold">REDGRAM Shorts</span>
+        </div>
+        <div id="shorts-container" class="h-full w-full shorts-snap no-scrollbar"></div>
+      </section>
+
+      <!-- 3. CREATE & AI STUDIO (+) -->
+      <section id="tab-create" class="hidden p-3.5 pb-8 animate-fade-up">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-lg font-black" data-i18n="create_title">Create & AI Studio</h2>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Upload Videos, Shorts & Go Live</p>
+          </div>
+          <div class="flex bg-slate-200 dark:bg-[#1F1F1F] p-1 rounded-xl text-[11px] font-bold">
+            <button onclick="setCreateMode('video')" id="cmode-video" class="px-2.5 py-1 rounded-lg bg-[#FF1E2D] text-white transition">Video</button>
+            <button onclick="setCreateMode('short')" id="cmode-short" class="px-2.5 py-1 rounded-lg text-slate-600 dark:text-slate-300 transition">Short</button>
+            <button onclick="setCreateMode('live')" id="cmode-live" class="px-2.5 py-1 rounded-lg text-slate-600 dark:text-slate-300 transition">Live</button>
+          </div>
+        </div>
+
+        <!-- Upload / Live Preview Box -->
+        <div id="create-upload-box" class="relative rounded-2xl overflow-hidden bg-slate-200 dark:bg-[#141414] border border-dashed border-slate-400 dark:border-white/20 aspect-video flex items-center justify-center mb-3">
+          <img id="create-thumb-preview" class="hidden w-full h-full object-cover" alt="Thumbnail Preview" />
+          <video id="create-video-preview" class="hidden w-full h-full object-cover" controls playsinline></video>
+
+          <!-- Live Setup Preview -->
+          <div id="create-live-preview" class="hidden absolute inset-0 bg-gradient-to-br from-[#FF1E2D]/30 via-[#141414] to-black flex flex-col items-center justify-center p-4 text-center text-white">
+            <div class="w-14 h-14 rounded-full bg-[#FF1E2D] flex items-center justify-center mb-2 pulse-red">
+              <i class="fa-solid fa-tower-broadcast text-xl"></i>
+            </div>
+            <p class="text-sm font-extrabold">Live Broadcast Ready</p>
+            <p class="text-[11px] text-slate-300 mt-0.5">Audience counter, live chat & moderation enabled</p>
+          </div>
+
+          <label id="create-placeholder" class="cursor-pointer flex flex-col items-center justify-center p-5 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-[#FF1E2D]/15 text-[#FF1E2D] flex items-center justify-center mb-2">
+              <i class="fa-solid fa-cloud-arrow-up text-xl"></i>
+            </div>
+            <span class="text-xs font-extrabold">Select Video / Thumbnail</span>
+            <span class="text-[10px] text-slate-500 mt-0.5">Supports MP4, JPG, PNG</span>
+            <input type="file" accept="image/*,video/*" class="hidden" onchange="handleCreateFile(event)" />
+          </label>
+          <button id="create-clear-btn" onclick="clearCreateMedia()" class="hidden absolute top-2 right-2 w-7 h-7 rounded-full bg-black/70 text-white flex items-center justify-center">
+            <i class="fa-solid fa-xmark text-xs"></i>
+          </button>
+        </div>
+
+        <!-- Preset Thumbnails -->
+        <div class="mb-3">
+          <p class="text-[11px] font-bold text-slate-500 mb-1.5">Or choose a quick thumbnail preset:</p>
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="selectPresetThumb('https://placehold.co/640x360/1a0507/FF1E2D?text=REDGRAM+Creator+Vlog')" class="h-12 rounded-lg overflow-hidden border border-white/15">
+              <img src="https://placehold.co/320x180/1a0507/FF1E2D?text=Creator+Vlog" class="w-full h-full object-cover" alt="Preset 1" />
+            </button>
+            <button onclick="selectPresetThumb('https://placehold.co/640x360/0f172a/38bdf8?text=Epic+Gaming+Stream')" class="h-12 rounded-lg overflow-hidden border border-white/15">
+              <img src="https://placehold.co/320x180/0f172a/38bdf8?text=Gaming" class="w-full h-full object-cover" alt="Preset 2" />
+            </button>
+            <button onclick="selectPresetThumb('https://placehold.co/640x360/3b0764/f472b6?text=Music+Beats+2026')" class="h-12 rounded-lg overflow-hidden border border-white/15">
+              <img src="https://placehold.co/320x180/3b0764/f472b6?text=Music+Beats" class="w-full h-full object-cover" alt="Preset 3" />
+            </button>
+          </div>
+        </div>
+
+        <!-- Form Fields -->
+        <div class="space-y-2.5">
+          <input id="create-title" type="text" placeholder="Video / Short Title..." class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-[#141414] border border-slate-300 dark:border-white/10 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#FF1E2D]" />
+
+          <div class="grid grid-cols-2 gap-2">
+            <select id="create-category" class="px-3 py-2.5 rounded-xl bg-white dark:bg-[#141414] border border-slate-300 dark:border-white/10 text-xs font-semibold focus:outline-none">
+              <option value="Music">Music</option>
+              <option value="Gaming">Gaming</option>
+              <option value="Comedy">Comedy</option>
+              <option value="Education">Education</option>
+              <option value="Sports">Sports</option>
+              <option value="Live">Live</option>
+            </select>
+            <select id="create-music" class="px-3 py-2.5 rounded-xl bg-white dark:bg-[#141414] border border-slate-300 dark:border-white/10 text-xs font-semibold focus:outline-none">
+              <option value="Original Audio">🎵 Original Audio</option>
+              <option value="REDGRAM Phonk Beat">🎵 Phonk Beat</option>
+              <option value="Assam Lo-Fi Chill">🎵 Assam Lo-Fi</option>
+              <option value="Trending Pop Mix">🎵 Pop Mix</option>
+            </select>
+          </div>
+
+          <textarea id="create-desc" rows="3" placeholder="Description, caption & #hashtags (or ask AI below)..." class="w-full p-3 rounded-xl bg-white dark:bg-[#141414] border border-slate-300 dark:border-white/10 text-xs focus:outline-none focus:ring-2 focus:ring-[#FF1E2D]"></textarea>
+
+          <!-- Gemini AI Assistant Buttons -->
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="generateAITitle()" class="py-2.5 px-3 rounded-xl bg-[#1F1F1F] border border-[#FF1E2D]/40 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 hover:bg-[#FF1E2D]/20 transition">
+              <i class="fa-solid fa-wand-magic-sparkles text-[#FF1E2D]"></i>
+              <span>AI Title Ideas</span>
+            </button>
+            <button onclick="generateAIDescription()" class="py-2.5 px-3 rounded-xl bg-[#1F1F1F] border border-[#FF1E2D]/40 text-white text-[11px] font-bold flex items-center justify-center gap-1.5 hover:bg-[#FF1E2D]/20 transition">
+              <i class="fa-solid fa-hashtag text-[#FF1E2D]"></i>
+              <span>AI Caption & Tags</span>
+            </button>
+          </div>
+          <p id="ai-loading-msg" class="hidden text-[11px] text-center font-semibold text-[#FF1E2D] animate-pulse"></p>
+
+          <button onclick="publishNewContent()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#FF1E2D] to-[#C90012] text-white font-extrabold text-sm shadow-lg shadow-red-600/30 hover:opacity-95 transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-upload"></i>
+            <span id="publish-btn-label" data-i18n="publish_now">Publish Video</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 4. MESSAGING SYSTEM (RED-BLACK THEME) -->
+      <section id="tab-chat" class="hidden h-full flex flex-col bg-slate-50 dark:bg-[#0A0A0A] animate-fade-up">
+        <!-- Sub-tabs: Private / Group / Requests -->
+        <div class="shrink-0 p-2.5 border-b border-slate-200 dark:border-white/10 bg-white dark:bg-[#111111]">
+          <div class="flex items-center justify-between mb-2 px-1">
+            <h2 class="text-sm font-black flex items-center gap-1.5">
+              <i class="fa-solid fa-comments text-[#FF1E2D]"></i>
+              <span data-i18n="messaging_title">REDGRAM Chat</span>
+            </h2>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Online
+            </span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 text-[11px] font-bold bg-slate-200 dark:bg-[#1F1F1F] p-1 rounded-xl">
+            <button onclick="setChatTab('private')" id="ctab-private" class="py-1.5 rounded-lg bg-[#FF1E2D] text-white transition">Private</button>
+            <button onclick="setChatTab('group')" id="ctab-group" class="py-1.5 rounded-lg text-slate-600 dark:text-slate-300 transition">Group</button>
+            <button onclick="setChatTab('requests')" id="ctab-requests" class="py-1.5 rounded-lg text-slate-600 dark:text-slate-300 transition relative">
+              Requests <span id="req-badge" class="ml-0.5 px-1.5 rounded-full bg-[#FF1E2D] text-white text-[9px]">1</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Chat List View -->
+        <div id="chat-list-view" class="flex-1 overflow-y-auto p-3 space-y-2 no-scrollbar"></div>
+
+        <!-- Active Conversation View -->
+        <div id="chat-room-view" class="hidden flex-1 flex flex-col overflow-hidden">
+          <div class="shrink-0 px-3 py-2 bg-white dark:bg-[#141414] border-b border-slate-200 dark:border-white/10 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <button onclick="closeChatRoom()" class="w-7 h-7 rounded-lg hover:bg-slate-200 dark:hover:bg-white/10 flex items-center justify-center">
+                <i class="fa-solid fa-arrow-left text-xs"></i>
+              </button>
+              <div class="relative">
+                <img id="chat-peer-avatar" src="https://placehold.co/64x64/FF1E2D/ffffff?text=U" class="w-8 h-8 rounded-full" alt="Peer" />
+                <span id="chat-peer-dot" class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-[#141414]"></span>
+              </div>
+              <div class="leading-tight">
+                <p id="chat-peer-name" class="text-xs font-extrabold">User</p>
+                <p id="chat-peer-status" class="text-[10px] text-emerald-500 font-semibold">Online</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1">
+              <button onclick="showToast('Voice call started (encrypted preview)')" class="w-7 h-7 rounded-lg bg-slate-200 dark:bg-[#1F1F1F] text-emerald-500 flex items-center justify-center"><i class="fa-solid fa-phone text-[11px]"></i></button>
+              <button onclick="blockActiveChatUser()" title="Block / Report User" class="w-7 h-7 rounded-lg bg-slate-200 dark:bg-[#1F1F1F] text-[#FF1E2D] flex items-center justify-center"><i class="fa-solid fa-ban text-[11px]"></i></button>
+            </div>
+          </div>
+
+          <!-- Messages Stream -->
+          <div id="chat-messages" class="flex-1 overflow-y-auto p-3 space-y-2.5 no-scrollbar bg-slate-100 dark:bg-[#0A0A0A]"></div>
+
+          <!-- Emoji / Sticker Bar -->
+          <div id="sticker-bar" class="hidden shrink-0 px-3 py-2 bg-white dark:bg-[#141414] border-t border-slate-200 dark:border-white/10 flex items-center gap-2 overflow-x-auto no-scrollbar text-xl">
+            <button onclick="sendQuickEmoji('🔥')">🔥</button>
+            <button onclick="sendQuickEmoji('❤️')">❤️</button>
+            <button onclick="sendQuickEmoji('😂')">😂</button>
+            <button onclick="sendQuickEmoji('🚀')">🚀</button>
+            <button onclick="sendQuickEmoji('👏')">👏</button>
+            <button onclick="sendQuickEmoji('🎉')">🎉</button>
+            <button onclick="sendQuickEmoji('💯')">💯</button>
+            <button onclick="sendQuickEmoji('🙏')">🙏</button>
+          </div>
+
+          <!-- Input Composer -->
+          <form onsubmit="sendChatMessage(event)" class="shrink-0 p-2.5 bg-white dark:bg-[#141414] border-t border-slate-200 dark:border-white/10 flex items-center gap-1.5">
+            <button type="button" onclick="toggleStickerBar()" class="w-8 h-8 rounded-full bg-slate-200 dark:bg-[#1F1F1F] text-amber-400 flex items-center justify-center shrink-0">
+              <i class="fa-regular fa-face-smile text-sm"></i>
+            </button>
+            <label class="w-8 h-8 rounded-full bg-slate-200 dark:bg-[#1F1F1F] text-cyan-400 flex items-center justify-center shrink-0 cursor-pointer">
+              <i class="fa-solid fa-paperclip text-xs"></i>
+              <input type="file" accept="image/*,video/*" class="hidden" onchange="sendChatAttachment(event)" />
+            </label>
+            <button type="button" id="voice-rec-btn" onclick="toggleVoiceRecord()" class="w-8 h-8 rounded-full bg-slate-200 dark:bg-[#1F1F1F] text-[#FF1E2D] flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-microphone text-xs"></i>
+            </button>
+            <input id="chat-input" type="text" placeholder="Type a secure message..." class="flex-1 px-3 py-2 rounded-full bg-slate-200 dark:bg-[#1F1F1F] text-xs focus:outline-none focus:ring-1 focus:ring-[#FF1E2D]" />
+            <button type="submit" class="w-9 h-9 rounded-full bg-[#FF1E2D] text-white flex items-center justify-center shrink-0 hover:bg-[#C90012] transition">
+              <i class="fa-solid fa-paper-plane text-xs"></i>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- 5. CREATOR STUDIO & MONETIZATION (STARTS AT 0) -->
+      <section id="tab-studio" class="hidden pb-8 animate-fade-up">
+        <!-- Channel Header -->
+        <div class="p-4 bg-gradient-to-b from-[#FF1E2D]/20 via-[#141414] to-transparent border-b border-slate-200 dark:border-white/10">
+          <div class="flex items-center gap-3">
+            <div class="w-16 h-16 rounded-full p-0.5 bg-gradient-to-tr from-[#FF1E2D] to-orange-500 shrink-0">
+              <img src="https://placehold.co/120x120/141414/FF1E2D?text=RG" class="w-full h-full rounded-full object-cover" alt="Creator" />
+            </div>
+            <div class="flex-1 min-w-0">
+              <h2 class="text-base font-black truncate">My REDGRAM Channel</h2>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">@creator.redgram</p>
+              <p class="text-xs font-extrabold text-[#FF1E2D] mt-0.5"><span id="studio-subs-hero">0</span> Subscribers</p>
+            </div>
+            <button onclick="openModal('settings-modal')" class="w-9 h-9 rounded-xl bg-slate-200 dark:bg-[#1F1F1F] flex items-center justify-center">
+              <i class="fa-solid fa-gear text-sm"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Studio Sub-Tabs -->
+        <div class="px-3 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-slate-200 dark:border-white/10 text-[11px] font-bold">
+          <button onclick="setStudioTab('overview')" id="stab-overview" class="px-3 py-1.5 rounded-full bg-[#FF1E2D] text-white shrink-0">Overview</button>
+          <button onclick="setStudioTab('content')" id="stab-content" class="px-3 py-1.5 rounded-full bg-slate-200 dark:bg-[#1F1F1F] shrink-0">Content</button>
+          <button onclick="setStudioTab('analytics')" id="stab-analytics" class="px-3 py-1.5 rounded-full bg-slate-200 dark:bg-[#1F1F1F] shrink-0">Analytics</button>
+          <button onclick="setStudioTab('comments')" id="stab-comments" class="px-3 py-1.5 rounded-full bg-slate-200 dark:bg-[#1F1F1F] shrink-0">Comments</button>
+          <button onclick="setStudioTab('earn')" id="stab-earn" class="px-3 py-1.5 rounded-full bg-slate-200 dark:bg-[#1F1F1F] shrink-0">Earn $</button>
+        </div>
+
+        <div id="studio-content-area" class="p-3.5 space-y-3"></div>
+      </section>
+
+    </main>
+
+    <!-- ==================== BOTTOM NAVIGATION (5 TABS) ==================== -->
+    <nav class="shrink-0 h-16 px-2 flex items-center justify-around border-t border-slate-200 dark:border-white/10 bg-white/95 dark:bg-[#0A0A0A]/95 backdrop-blur-md z-20">
+      <button onclick="switchTab('home')" id="nav-home" class="flex flex-col items-center gap-0.5 text-[#FF1E2D] w-14">
+        <i class="fa-solid fa-house text-lg"></i>
+        <span class="text-[10px] font-bold" data-i18n="nav_home">Home</span>
+      </button>
+      <button onclick="switchTab('shorts')" id="nav-shorts" class="flex flex-col items-center gap-0.5 text-slate-500 dark:text-slate-400 w-14">
+        <i class="fa-solid fa-bolt text-lg"></i>
+        <span class="text-[10px] font-bold" data-i18n="nav_shorts">Shorts</span>
+      </button>
+      <button onclick="switchTab('create')" id="nav-create" class="flex items-center justify-center -mt-4">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#FF1E2D] to-[#99000C] text-white flex items-center justify-center shadow-lg shadow-red-600/40 hover:scale-105 transition">
+          <i class="fa-solid fa-plus text-xl"></i>
+        </div>
+      </button>
+      <button onclick="switchTab('chat')" id="nav-chat" class="relative flex flex-col items-center gap-0.5 text-slate-500 dark:text-slate-400 w-14">
+        <i class="fa-solid fa-comment-dots text-lg"></i>
+        <span class="text-[10px] font-bold" data-i18n="nav_chat">Chat</span>
+        <span id="chat-unread-badge" class="absolute top-0 right-2.5 px-1 rounded-full bg-[#FF1E2D] text-[8px] font-black text-white">1</span>
+      </button>
+      <button onclick="switchTab('studio')" id="nav-studio" class="flex flex-col items-center gap-0.5 text-slate-500 dark:text-slate-400 w-14">
+        <i class="fa-solid fa-chart-line text-lg"></i>
+        <span class="text-[10px] font-bold" data-i18n="nav_studio">Studio</span>
+      </button>
+    </nav>
+
+    <!-- ==================== VIDEO PLAYER MODAL ==================== -->
+    <div id="player-modal" class="hidden absolute inset-0 z-50 bg-white dark:bg-[#0A0A0A] flex flex-col animate-fade-up">
+      <!-- Video Stage -->
+      <div id="player-stage" class="relative w-full aspect-video bg-black flex items-center justify-center shrink-0">
+        <img id="player-poster" src="" class="w-full h-full object-cover opacity-80" alt="Video" />
+        <video id="player-video" class="hidden w-full h-full object-cover" playsinline></video>
+
+        <!-- Back button -->
+        <button onclick="closeVideoPlayer()" class="absolute top-3 left-3 w-8 h-8 rounded-full bg-black/60 text-white flex items-center justify-center">
+          <i class="fa-solid fa-chevron-down text-xs"></i>
+        </button>
+
+        <!-- Play / Pause Overlay -->
+        <button onclick="togglePlayPause()" class="absolute w-14 h-14 rounded-full bg-[#FF1E2D]/90 text-white flex items-center justify-center shadow-lg">
+          <i id="player-play-icon" class="fa-solid fa-play text-xl ml-0.5"></i>
+        </button>
+
+        <!-- Controls Bar -->
+        <div class="absolute bottom-0 inset-x-0 px-3 py-2 bg-gradient-to-t from-black/90 to-transparent flex items-center justify-between text-[11px] text-white">
+          <div class="flex items-center gap-2">
+            <select id="player-quality" onchange="showToast('Quality set to ' + this.value)" class="bg-black/60 border border-white/20 rounded px-1.5 py-0.5 text-[10px]">
+              <option>1080p HD</option>
+              <option selected>720p</option>
+              <option>360p</option>
+            </select>
+            <select id="player-speed" onchange="changePlaybackSpeed(this.value)" class="bg-black/60 border border-white/20 rounded px-1.5 py-0.5 text-[10px]">
+              <option value="0.5">0.5x</option>
+              <option value="1" selected>1x</option>
+              <option value="1.5">1.5x</option>
+              <option value="2">2x</option>
+            </select>
+          </div>
+          <button onclick="toggleFullscreen()" class="w-7 h-7 rounded bg-black/60 flex items-center justify-center">
+            <i class="fa-solid fa-expand text-xs"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Details & Comments -->
+      <div class="flex-1 overflow-y-auto p-3.5 space-y-3 no-scrollbar">
+        <div>
+          <h2 id="player-title" class="text-sm font-extrabold leading-snug"></h2>
+          <p id="player-meta" class="text-[11px] text-slate-500 mt-0.5"></p>
+        </div>
+
+        <!-- Creator Row -->
+        <div class="flex items-center justify-between py-2 border-y border-slate-200 dark:border-white/10">
+          <div class="flex items-center gap-2">
+            <img id="player-avatar" src="" class="w-9 h-9 rounded-full" alt="Creator" />
+            <div>
+              <p id="player-creator" class="text-xs font-extrabold"></p>
+              <p class="text-[10px] text-slate-500">Official Creator</p>
+            </div>
+          </div>
+          <button id="player-sub-btn" onclick="togglePlayerSubscribe()" class="px-4 py-1.5 rounded-full bg-[#FF1E2D] text-white text-xs font-extrabold">Subscribe</button>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar text-xs font-bold">
+          <button onclick="likeActiveVideo()" class="px-3.5 py-2 rounded-full bg-slate-200 dark:bg-[#1F1F1F] flex items-center gap-1.5 shrink-0">
+            <i class="fa-solid fa-thumbs-up text-[#FF1E2D]"></i> <span id="player-likes">0</span>
+          </button>
+          <button onclick="showToast('Disliked')" class="px-3.5 py-2 rounded-full bg-slate-200 dark:bg-[#1F1F1F] flex items-center gap-1.5 shrink-0">
+            <i class="fa-solid fa-thumbs-down"></i>
+          </button>
+          <button onclick="copyShareLink()" class="px-3.5 py-2 rounded-full bg-slate-200 dark:bg-[#1F1F1F] flex items-center gap-1.5 shrink-0">
+            <i class="fa-solid fa-share"></i> Share
+          </button>
+          <button onclick="showToast('Saved for offline viewing!')" class="px-3.5 py-2 rounded-full bg-slate-200 dark:bg-[#1F1F1F] flex items-center gap-1.5 shrink-0">
+            <i class="fa-solid fa-download"></i> Save
+          </button>
+        </div>
+
+        <!-- Comments -->
+        <div class="pt-2">
+          <h3 class="text-xs font-extrabold mb-2">Comments</h3>
+          <form onsubmit="addVideoComment(event)" class="flex gap-2 mb-3">
+            <input id="player-comment-input" type="text" placeholder="Add a public comment..." class="flex-1 px-3 py-2 rounded-full bg-slate-200 dark:bg-[#1F1F1F] text-xs focus:outline-none" />
+            <button type="submit" class="px-4 py-2 rounded-full bg-[#FF1E2D] text-white text-xs font-bold">Post</button>
+          </form>
+          <div id="player-comments-list" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== NOTIFICATIONS MODAL ==================== -->
+    <div id="notifications-modal" class="hidden absolute inset-0 z-40 bg-white dark:bg-[#0A0A0A] flex flex-col animate-fade-up">
+      <div class="h-14 px-4 flex items-center gap-3 border-b border-slate-200 dark:border-white/10">
+        <button onclick="closeModal('notifications-modal')" class="w-8 h-8 rounded-lg hover:bg-slate-200 dark:hover:bg-white/10 flex items-center justify-center"><i class="fa-solid fa-arrow-left"></i></button>
+        <h3 class="text-sm font-extrabold">Notifications</h3>
+      </div>
+      <div id="notifications-list" class="flex-1 overflow-y-auto p-3 space-y-2 no-scrollbar"></div>
+    </div>
+
+    <!-- ==================== SETTINGS & SAFETY MODAL ==================== -->
+    <div id="settings-modal" class="hidden absolute inset-0 z-40 bg-white dark:bg-[#0A0A0A] flex flex-col animate-fade-up">
+      <div class="h-14 px-4 flex items-center gap-3 border-b border-slate-200 dark:border-white/10">
+        <button onclick="closeModal('settings-modal')" class="w-8 h-8 rounded-lg hover:bg-slate-200 dark:hover:bg-white/10 flex items-center justify-center"><i class="fa-solid fa-arrow-left"></i></button>
+        <h3 class="text-sm font-extrabold">Safety, Privacy & Settings</h3>
+      </div>
+      <div class="flex-1 overflow-y-auto p-4 space-y-3.5 no-scrollbar text-xs">
+        <div class="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#141414] flex items-center justify-between border border-slate-200 dark:border-white/10">
+          <div>
+            <p class="font-bold">Stranger Message Requests</p>
+            <p class="text-[10px] text-slate-500">Filter messages from unknown accounts</p>
+          </div>
+          <input type="checkbox" checked class="w-5 h-5 accent-[#FF1E2D]" />
+        </div>
+        <div class="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#141414] flex items-center justify-between border border-slate-200 dark:border-white/10">
+          <div>
+            <p class="font-bold">Age-Appropriate Recommendations</p>
+            <p class="text-[10px] text-slate-500">Parental safety & safe-feed mode</p>
+          </div>
+          <input type="checkbox" checked class="w-5 h-5 accent-[#FF1E2D]" />
+        </div>
+        <div class="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#141414] border border-slate-200 dark:border-white/10">
+          <p class="font-bold mb-2">Language</p>
+          <div class="grid grid-cols-3 gap-2 font-bold">
+            <button onclick="setLanguage('en')" class="py-2 rounded-xl bg-white dark:bg-[#1F1F1F] border border-slate-300 dark:border-white/10">English</button>
+            <button onclick="setLanguage('bn')" class="py-2 rounded-xl bg-white dark:bg-[#1F1F1F] border border-slate-300 dark:border-white/10">বাংলা</button>
+            <button onclick="setLanguage('as')" class="py-2 rounded-xl bg-white dark:bg-[#1F1F1F] border border-slate-300 dark:border-white/10">অসমীয়া</button>
+          </div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-slate-100 dark:bg-[#141414] border border-slate-200 dark:border-white/10">
+          <p class="font-bold mb-1">Blocked Users</p>
+          <p id="blocked-users-text" class="text-[11px] text-slate-500">No blocked users.</p>
+        </div>
+        <button onclick="resetChannelStats()" class="w-full py-3 rounded-xl bg-rose-500/15 text-[#FF1E2D] font-bold">
+          Reset Channel Stats to 0
+        </button>
+      </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="hidden absolute bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-white dark:bg-[#1F1F1F] text-slate-900 dark:text-white border border-slate-300 dark:border-white/15 text-xs font-bold shadow-2xl whitespace-nowrap"></div>
+  </div>
+
+  <!-- ==================== APP SCRIPT ==================== -->
+  <script type="module">
+    // Optional Firebase initialization (graceful fallback to localStorage)
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+    try {
+      if (typeof __firebase_config !== 'undefined') {
+        const app = initializeApp(JSON.parse(__firebase_config));
+        const auth = getAuth(app);
+        signInAnonymously(auth).catch(() => {});
+      }
+    } catch (e) {}
+
+    // ==================== MULTI-LANGUAGE (EN / BN / AS) ====================
+    const i18n = {
+      en: {
+        tagline: 'Create, Watch, Share & Shine!',
+        monetize_banner: 'Start from 0 & Grow Globally',
+        create_title: 'Create & AI Studio',
+        publish_now: 'Publish Video',
+        messaging_title: 'REDGRAM Chat',
+        nav_home: 'Home',
+        nav_shorts: 'Shorts',
+        nav_chat: 'Chat',
+        nav_studio: 'Studio'
+      },
+      bn: {
+        tagline: 'তৈরি করো, দেখো, শেয়ার করো ও উজ্জ্বল হও!',
+        monetize_banner: '০ থেকে শুরু করে গ্লোবালি বড় হও',
+        create_title: 'ক্রিয়েট ও এআই স্টুডিও',
+        publish_now: 'ভিডিও প্রকাশ করো',
+        messaging_title: 'REDGRAM চ্যাট',
+        nav_home: 'হোম',
+        nav_shorts: 'শর্টস',
+        nav_chat: 'চ্যাট',
+        nav_studio: 'স্টুডিও'
+      },
+      as: {
+        tagline: 'বনাওক, চাওক, শ্বেয়াৰ কৰক আৰু জিলিকি উঠক!',
+        monetize_banner: '০ ৰ পৰা আৰম্ভ কৰি আগবাঢ়ক',
+        create_title: 'ক্ৰিয়েট আৰু এআই ষ্টুডিঅ’',
+        publish_now: 'ভিডিঅ’ প্ৰকাশ কৰক',
+        messaging_title: 'REDGRAM চেট',
+        nav_home: 'হ’ম',
+        nav_shorts: 'ছৰ্টছ',
+        nav_chat: 'চেট',
+        nav_studio: 'ষ্টুডিঅ’'
+      }
+    };
+
+    let currentLang = 'en';
+    const langSeq = ['en', 'bn', 'as'];
+
+    function applyLang() {
+      const dict = i18n[currentLang];
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.getAttribute('data-i18n');
+        if (dict[k]) el.textContent = dict[k];
+      });
+      document.getElementById('lang-badge').textContent = currentLang.toUpperCase();
+    }
+    window.setLanguage = (l) => { currentLang = l; applyLang(); showToast('Language: ' + l.toUpperCase()); };
+    window.cycleLanguage = () => window.setLanguage(langSeq[(langSeq.indexOf(currentLang) + 1) % langSeq.length]);
+
+    // ==================== STATE & LOCALSTORAGE (STARTS AT 0!) ====================
+    const STORE_KEY = 'redgram_mvp_state_v1';
+
+    const defaultStats = {
+      subscribers: 0,
+      views: 0,
+      watchHours: 0,
+      shortsViews: 0
+    };
+
+    function loadStats() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return { ...defaultStats };
+    }
+
+    function saveStats() {
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify(channelStats));
+      } catch (e) {}
+    }
+
+    let channelStats = loadStats();
+    let activeCategory = 'All';
+    let createMode = 'video';
+    let uploadedMediaUrl = '';
+    let uploadedMediaKind = 'image';
+    let activeVideoId = null;
+    let studioSubTab = 'overview';
+    let chatTab = 'private';
+    let activeChatId = null;
+    let isRecordingVoice = false;
+    let blockedUsers = [];
+
+    const categories = ['All', 'Music', 'Gaming', 'Live', 'Comedy', 'Education', 'Sports'];
+
+    let videos = [
+      {
+        id: 'v1',
+        title: 'Welcome to REDGRAM — Next-Gen Video & Creator Super App!',
+        creator: 'REDGRAM Official',
+        avatar: 'https://placehold.co/80x80/FF1E2D/ffffff?text=RG',
+        thumb: 'https://placehold.co/640x360/1a0507/FF1E2D?text=REDGRAM+Official+Launch',
+        duration: '08:24',
+        views: 1200,
+        category: 'Education',
+        likes: 214,
+        subscribed: false,
+        comments: [{ user: 'maya.art', text: 'The Red-Black UI looks amazing! 🔥' }]
+      },
+      {
+        id: 'v2',
+        title: 'Assam Bihu Beat Lo-Fi Mix 2026 | Chill Study Music',
+        creator: 'Axom Beats',
+        avatar: 'https://placehold.co/80x80/9333ea/ffffff?text=AB',
+        thumb: 'https://placehold.co/640x360/2e1065/e879f9?text=Assam+Lo-Fi+Music',
+        duration: '12:45',
+        views: 840,
+        category: 'Music',
+        likes: 156,
+        subscribed: false,
+        comments: [{ user: 'sahil', text: 'Listening from Guwahati! ❤️' }]
+      },
+      {
+        id: 'v3',
+        title: 'Epic Mobile Gaming Live Highlights & Pro Tips',
+        creator: 'Arjun Plays',
+        avatar: 'https://placehold.co/80x80/0284c7/ffffff?text=AP',
+        thumb: 'https://placehold.co/640x360/082f49/38bdf8?text=Pro+Gaming+Live',
+        duration: '15:10',
+        views: 640,
+        category: 'Gaming',
+        likes: 98,
+        subscribed: false,
+        comments: []
+      }
+    ];
+
+    let shorts = [
+      { id: 's1', creator: '@redgram.official', caption: 'Create, Watch, Share & Shine! 🔥 #REDGRAM #Shorts', music: 'REDGRAM Phonk Beat', likes: 340, liked: false, bg: 'from-[#FF1E2D]/40 via-[#141414] to-black', title: 'REDGRAM Launch Short' },
+      { id: 's2', creator: '@axom.beats', caption: 'New Bihu Remix Drop! 🎵✨ #Music #Assam', music: 'Assam Lo-Fi Chill', likes: 215, liked: false, bg: 'from-purple-900 via-black to-black', title: 'Bihu Beat Drop' },
+      { id: 's3', creator: '@arjun.plays', caption: 'Insane last-second clutch! 🎮 #Gaming', music: 'Original Audio', likes: 189, liked: false, bg: 'from-sky-900 via-black to-black', title: 'Pro Gaming Clutch' }
+    ];
+
+    let chats = {
+      private: [
+        {
+          id: 'p_maya',
+          name: 'Maya Art',
+          avatar: 'https://placehold.co/80x80/ec4899/ffffff?text=MA',
+          online: true,
+          lastMsg: 'Hey! Love your new video idea 🔥',
+          messages: [
+            { sender: 'Maya Art', text: 'Hey! Love your new video idea 🔥', self: false, time: '10:12 AM' }
+          ]
+        },
+        {
+          id: 'p_arjun',
+          name: 'Arjun Plays',
+          avatar: 'https://placehold.co/80x80/0284c7/ffffff?text=AP',
+          online: false,
+          lastMsg: 'Ready for a collab stream?',
+          messages: [
+            { sender: 'Arjun Plays', text: 'Ready for a collab stream?', self: false, time: 'Yesterday' }
+          ]
+        }
+      ],
+      group: [
+        {
+          id: 'g_creators',
+          name: 'Global Creators Hub',
+          avatar: 'https://placehold.co/80x80/FF1E2D/ffffff?text=GC',
+          online: true,
+          lastMsg: 'Welcome everyone to REDGRAM!',
+          messages: [
+            { sender: 'REDGRAM Official', text: 'Welcome everyone to REDGRAM! 🚀', self: false, time: '09:00 AM' }
+          ]
+        }
+      ],
+      requests: [
+        {
+          id: 'r_unknown',
+          name: 'Stranger_99',
+          avatar: 'https://placehold.co/80x80/475569/ffffff?text=S',
+          online: true,
+          lastMsg: 'Hi, can we talk? (Message Request)',
+          messages: [
+            { sender: 'Stranger_99', text: 'Hi, can we talk? Check out this link.', self: false, time: '5m ago' }
+          ]
+        }
+      ]
+    };
+
+    let notifications = [
+      { icon: 'fa-rocket text-[#FF1E2D]', text: 'Welcome to REDGRAM! Your channel starts at 0 Subscribers.', time: 'Just now' },
+      { icon: 'fa-shield-halved text-emerald-500', text: 'Safety Controls & Message Requests are enabled.', time: '1m ago' }
+    ];
+
+    // ==================== THEME & NAVIGATION ====================
+    window.toggleTheme = () => {
+      const isDark = document.documentElement.classList.toggle('dark');
+      document.getElementById('theme-icon').className = isDark ? 'fa-solid fa-sun text-xs' : 'fa-solid fa-moon text-xs';
+      showToast(isDark ? 'Dark Mode' : 'Light Mode');
+    };
+
+    window.switchTab = (tab) => {
+      ['home', 'shorts', 'create', 'chat', 'studio'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`nav-${t}`);
+        if (btn && t !== 'create') {
+          if (t === tab) {
+            btn.classList.add('text-[#FF1E2D]');
+            btn.classList.remove('text-slate-500', 'dark:text-slate-400');
+          } else {
+            btn.classList.remove('text-[#FF1E2D]');
+            btn.classList.add('text-slate-500', 'dark:text-slate-400');
+          }
+        }
+      });
+      if (tab === 'shorts') renderShorts();
+      if (tab === 'chat') renderChatList();
+      if (tab === 'studio') renderStudio();
+    };
+
+    window.openModal = (id) => {
+      document.getElementById(id).classList.remove('hidden');
+      if (id === 'notifications-modal') {
+        document.getElementById('notif-dot').classList.add('hidden');
+        document.getElementById('notifications-list').innerHTML = notifications.map(n => `
+          <div class="p-3 rounded-2xl bg-slate-100 dark:bg-[#141414] border border-slate-200 dark:border-white/10 flex items-center gap-3">
+            <i class="fa-solid ${n.icon} text-base"></i>
+            <div class="text-xs flex-1">
+              <p class="font-semibold">${n.text}</p>
+              <p class="text-[10px] text-slate-500 mt-0.5">${n.time}</p>
+            </div>
+          </div>
+        `).join('');
+      }
+      if (id === 'settings-modal') {
+        document.getElementById('blocked-users-text').textContent = blockedUsers.length ? blockedUsers.join(', ') : 'No blocked users.';
+      }
+    };
+
+    window.closeModal = (id) => document.getElementById(id).classList.add('hidden');
+
+    window.showToast = (msg) => {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._t);
+      window._t = setTimeout(() => el.classList.add('hidden'), 2200);
+    };
+
+    // ==================== HOME FEED ====================
+    function renderCategoryPills() {
+      document.getElementById('category-pills').innerHTML = categories.map(c => `
+        <button onclick="setCategory('${c}')" class="px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 transition ${activeCategory === c ? 'bg-[#FF1E2D] text-white' : 'bg-slate-200 dark:bg-[#1F1F1F] text-slate-700 dark:text-slate-200'}">${c}</button>
+      `).join('');
+    }
+    window.setCategory = (c) => { activeCategory = c; renderCategoryPills(); window.renderHomeFeed(); };
+
+    window.triggerVoiceSearch = () => {
+      showToast('🎤 Listening... (Voice search demo)');
+      const input = document.getElementById('home-search');
+      input.value = 'Music';
+      window.renderHomeFeed();
+    };
+
+    window.renderHomeFeed = () => {
+      const q = (document.getElementById('home-search').value || '').toLowerCase();
+      const list = videos.filter(v => {
+        const matchCat = activeCategory === 'All' || v.category === activeCategory;
+        const matchQ = !q || v.title.toLowerCase().includes(q) || v.creator.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      document.getElementById('home-feed').innerHTML = list.map(v => `
+        <article onclick="openVideoPlayer('${v.id}')" class="cursor-pointer bg-white dark:bg-[#141414] sm:rounded-2xl overflow-hidden border-y sm:border border-slate-200 dark:border-white/10 animate-fade-up">
+          <div class="relative aspect-video bg-black">
+            <img src="${v.thumb}" class="w-full h-full object-cover" alt="${v.title}" onerror="this.src='https://placehold.co/640x360/141414/FF1E2D?text=REDGRAM'" />
+            <span class="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/80 text-white text-[10px] font-bold">${v.duration}</span>
+          </div>
+          <div class="p-3 flex gap-2.5">
+            <img src="${v.avatar}" class="w-9 h-9 rounded-full shrink-0 object-cover" alt="${v.creator}" />
+            <div class="flex-1 min-w-0">
+              <h3 class="text-xs font-extrabold leading-snug line-clamp-2">${v.title}</h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">${v.creator} • ${v.views.toLocaleString()} views • ${v.category}</p>
+            </div>
+          </div>
+        </article>
+      `).join('') || '<p class="text-xs text-slate-500 text-center py-8">No videos found.</p>';
+    };
+
+    // ==================== VIDEO PLAYER ====================
+    window.openVideoPlayer = (id) => {
+      const v = videos.find(x => x.id === id);
+      if (!v) return;
+      activeVideoId = id;
+      v.views += 1;
+      channelStats.views += 1;
+      channelStats.watchHours = +(channelStats.watchHours + 0.1).toFixed(1);
+      saveStats();
+
+      document.getElementById('player-poster').src = v.thumb;
+      document.getElementById('player-title').textContent = v.title;
+      document.getElementById('player-meta').textContent = `${v.views.toLocaleString()} views • ${v.category}`;
+      document.getElementById('player-avatar').src = v.avatar;
+      document.getElementById('player-creator').textContent = v.creator;
+      document.getElementById('player-likes').textContent = v.likes;
+      document.getElementById('player-sub-btn').textContent = v.subscribed ? 'Subscribed' : 'Subscribe';
+      document.getElementById('player-sub-btn').className = v.subscribed
+        ? 'px-4 py-1.5 rounded-full bg-slate-200 dark:bg-[#1F1F1F] text-xs font-extrabold'
+        : 'px-4 py-1.5 rounded-full bg-[#FF1E2D] text-white text-xs font-extrabold';
+
+      renderPlayerComments(v);
+      document.getElementById('player-modal').classList.remove('hidden');
+      window.renderHomeFeed();
+    };
+
+    window.closeVideoPlayer = () => {
+      document.getElementById('player-modal').classList.add('hidden');
+    };
+
+    let isPlaying = false;
+    window.togglePlayPause = () => {
+      isPlaying = !isPlaying;
+      document.getElementById('player-play-icon').className = isPlaying ? 'fa-solid fa-pause text-xl' : 'fa-solid fa-play text-xl ml-0.5';
+      showToast(isPlaying ? 'Playing video' : 'Paused');
+    };
+
+    window.changePlaybackSpeed = (spd) => showToast(`Playback speed: ${spd}x`);
+    window.toggleFullscreen = () => {
+      const stage = document.getElementById('player-stage');
+      if (document.fullscreenElement) document.exitFullscreen();
+      else stage.requestFullscreen?.().catch(() => showToast('Fullscreen preview toggled'));
+    };
+
+    window.togglePlayerSubscribe = () => {
+      const v = videos.find(x => x.id === activeVideoId);
+      if (!v) return;
+      v.subscribed = !v.subscribed;
+      channelStats.subscribers = Math.max(0, channelStats.subscribers + (v.subscribed ? 1 : -1));
+      saveStats();
+      window.openVideoPlayer(activeVideoId);
+      showToast(v.subscribed ? 'Subscribed! (+1 in Studio)' : 'Unsubscribed');
+    };
+
+    window.likeActiveVideo = () => {
+      const v = videos.find(x => x.id === activeVideoId);
+      if (!v) return;
+      v.likes += 1;
+      document.getElementById('player-likes').textContent = v.likes;
+      showToast('Liked video!');
+    };
+
+    window.copyShareLink = () => {
+      const el = document.createElement('input');
+      el.value = 'https://redgram.app/watch/' + (activeVideoId || '');
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      document.body.removeChild(el);
+      showToast('Share link copied!');
+    };
+
+    function renderPlayerComments(v) {
+      document.getElementById('player-comments-list').innerHTML = (v.comments || []).map(c => `
+        <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-[#141414] text-xs">
+          <p class="font-bold text-[#FF1E2D]">${c.user}</p>
+          <p class="mt-0.5">${c.text}</p>
+        </div>
+      `).join('') || '<p class="text-xs text-slate-500">No comments yet. Be the first!</p>';
+    }
+
+    window.addVideoComment = (e) => {
+      e.preventDefault();
+      const input = document.getElementById('player-comment-input');
+      const txt = input.value.trim();
+      if (!txt || !activeVideoId) return;
+      const v = videos.find(x => x.id === activeVideoId);
+      v.comments.unshift({ user: '@you', text: txt });
+      input.value = '';
+      renderPlayerComments(v);
+    };
+
+    // ==================== SHORTS FEED ====================
+    function renderShorts() {
+      document.getElementById('shorts-container').innerHTML = shorts.map((s, idx) => `
+        <div class="short-card h-full w-full relative bg-gradient-to-b ${s.bg} flex flex-col justify-between p-4">
+          <div></div>
+          <div class="text-center my-auto px-6" onclick="incrementShortsView(${idx})">
+            <div class="w-16 h-16 mx-auto rounded-full bg-white/15 backdrop-blur-md flex items-center justify-center mb-3 cursor-pointer">
+              <i class="fa-solid fa-play text-2xl"></i>
+            </div>
+            <h3 class="text-xl font-black">${s.title}</h3>
+            <p class="text-xs text-white/70 mt-1">Tap to play & count view</p>
+          </div>
+          <div class="flex items-end justify-between pb-2">
+            <div class="max-w-[78%]">
+              <p class="text-sm font-extrabold mb-1">${s.creator} <button onclick="showToast('Subscribed!')" class="ml-1.5 px-2.5 py-0.5 rounded-full bg-[#FF1E2D] text-[10px]">Subscribe</button></p>
+              <p class="text-xs text-white/90 mb-1.5">${s.caption}</p>
+              <p class="text-[11px] text-white/75"><i class="fa-solid fa-music text-[#FF1E2D] mr-1"></i>${s.music}</p>
+            </div>
+            <div class="flex flex-col items-center gap-4 text-xl">
+              <button onclick="likeShort(${idx})" class="flex flex-col items-center gap-0.5 ${s.liked ? 'text-[#FF1E2D]' : 'text-white'}">
+                <i class="fa-solid fa-thumbs-up"></i>
+                <span class="text-[10px] font-bold">${s.likes}</span>
+              </button>
+              <button onclick="showToast('Disliked')" class="flex flex-col items-center gap-0.5"><i class="fa-solid fa-thumbs-down"></i><span class="text-[9px]">Dislike</span></button>
+              <button onclick="showToast('Comments opened')" class="flex flex-col items-center gap-0.5"><i class="fa-solid fa-comment"></i><span class="text-[9px]">Chat</span></button>
+              <button onclick="copyShareLink()" class="flex flex-col items-center gap-0.5"><i class="fa-solid fa-share"></i><span class="text-[9px]">Share</span></button>
+              <button onclick="showToast('Remix Studio coming soon!')" class="flex flex-col items-center gap-0.5"><i class="fa-solid fa-retweet"></i><span class="text-[9px]">Remix</span></button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.likeShort = (i) => {
+      shorts[i].liked = !shorts[i].liked;
+      shorts[i].likes += shorts[i].liked ? 1 : -1;
+      renderShorts();
+    };
+
+    window.incrementShortsView = () => {
+      channelStats.shortsViews += 1;
+      saveStats();
+      showToast('Shorts view counted (+1 in Studio)');
+    };
+
+    // ==================== CREATE & GEMINI AI ====================
+    window.setCreateMode = (m) => {
+      createMode = m;
+      ['video', 'short', 'live'].forEach(x => {
+        document.getElementById(`cmode-${x}`).className = x === m ? 'px-2.5 py-1 rounded-lg bg-[#FF1E2D] text-white transition' : 'px-2.5 py-1 rounded-lg text-slate-600 dark:text-slate-300 transition';
+      });
+      document.getElementById('create-live-preview').classList.toggle('hidden', m !== 'live');
+      document.getElementById('create-placeholder').classList.toggle('hidden', m === 'live' || !!uploadedMediaUrl);
+      document.getElementById('publish-btn-label').textContent = m === 'live' ? 'Start Live Stream' : (m === 'short' ? 'Publish Short' : 'Publish Video');
+    };
+
+    window.handleCreateFile = (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      uploadedMediaUrl = URL.createObjectURL(f);
+      uploadedMediaKind = f.type.startsWith('video') ? 'video' : 'image';
+      document.getElementById('create-placeholder').classList.add('hidden');
+      document.getElementById('create-clear-btn').classList.remove('hidden');
+      if (uploadedMediaKind === 'video') {
+        document.getElementById('create-thumb-preview').classList.add('hidden');
+        const v = document.getElementById('create-video-preview');
+        v.src = uploadedMediaUrl;
+        v.classList.remove('hidden');
+      } else {
+        document.getElementById('create-video-preview').classList.add('hidden');
+        const img = document.getElementById('create-thumb-preview');
+        img.src = uploadedMediaUrl;
+        img.classList.remove('hidden');
+      }
+    };
+
+    window.selectPresetThumb = (url) => {
+      uploadedMediaUrl = url;
+      uploadedMediaKind = 'image';
+      const img = document.getElementById('create-thumb-preview');
+      img.src = url;
+      img.classList.remove('hidden');
+      document.getElementById('create-placeholder').classList.add('hidden');
+      document.getElementById('create-clear-btn').classList.remove('hidden');
+    };
+
+    window.clearCreateMedia = () => {
+      uploadedMediaUrl = '';
+      document.getElementById('create-thumb-preview').classList.add('hidden');
+      document.getElementById('create-video-preview').classList.add('hidden');
+      document.getElementById('create-placeholder').classList.remove('hidden');
+      document.getElementById('create-clear-btn').classList.add('hidden');
+    };
+
+    async function callGemini(prompt) {
+      const apiKey = "";
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+      });
+      const data = await res.json();
+      return data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+    }
+
+    window.generateAITitle = async () => {
+      const msg = document.getElementById('ai-loading-msg');
+      const titleEl = document.getElementById('create-title');
+      msg.textContent = '✨ Gemini AI is crafting a viral title...';
+      msg.classList.remove('hidden');
+      try {
+        const text = await callGemini(`Write one catchy YouTube-style video title (max 8 words) for REDGRAM about: ${titleEl.value || document.getElementById('create-desc').value || 'creating awesome videos and growing globally'}`);
+        titleEl.value = text ? text.replace(/"/g, '') : 'How I Grew My Channel on REDGRAM! 🚀';
+      } catch (e) {
+        titleEl.value = 'My First Viral Video on REDGRAM! 🔥';
+      } finally {
+        msg.classList.add('hidden');
+      }
+    };
+
+    window.generateAIDescription = async () => {
+      const msg = document.getElementById('ai-loading-msg');
+      const descEl = document.getElementById('create-desc');
+      msg.textContent = '✨ Gemini AI is generating caption & hashtags...';
+      msg.classList.remove('hidden');
+      try {
+        const text = await callGemini(`Write a short engaging video description (2 sentences) with 5 hashtags for: ${document.getElementById('create-title').value || 'REDGRAM video'}`);
+        descEl.value = text || 'Watch till the end and subscribe for more! #REDGRAM #Creator #Viral #Shorts #Trending';
+      } catch (e) {
+        descEl.value = 'Thanks for watching! Like, share & subscribe on REDGRAM. #REDGRAM #Viral #Creator #2026 #Trending';
+      } finally {
+        msg.classList.add('hidden');
+      }
+    };
+
+    window.publishNewContent = () => {
+      const title = document.getElementById('create-title').value.trim() || 'My New REDGRAM Upload';
+      const cat = document.getElementById('create-category').value;
+      const music = document.getElementById('create-music').value;
+      const desc = document.getElementById('create-desc').value.trim() || 'Shared on REDGRAM!';
+      const thumb = uploadedMediaUrl || 'https://placehold.co/640x360/1a0507/FF1E2D?text=New+REDGRAM+Video';
+
+      if (createMode === 'short') {
+        shorts.unshift({ id: 's' + Date.now(), creator: '@creator.redgram', caption: desc, music, likes: 0, liked: false, bg: 'from-[#FF1E2D]/50 via-[#141414] to-black', title });
+        channelStats.shortsViews += 1;
+        saveStats();
+        showToast('Short published!');
+        window.switchTab('shorts');
+      } else {
+        videos.unshift({
+          id: 'v' + Date.now(),
+          title,
+          creator: 'My REDGRAM Channel',
+          avatar: 'https://placehold.co/80x80/141414/FF1E2D?text=RG',
+          thumb,
+          duration: createMode === 'live' ? 'LIVE' : '04:12',
+          views: 1,
+          category: createMode === 'live' ? 'Live' : cat,
+          likes: 0,
+          subscribed: false,
+          comments: []
+        });
+        channelStats.views += 1;
+        saveStats();
+        window.renderHomeFeed();
+        showToast(createMode === 'live' ? 'Live stream started!' : 'Video published to Home!');
+        window.switchTab('home');
+      }
+      document.getElementById('create-title').value = '';
+      document.getElementById('create-desc').value = '';
+      window.clearCreateMedia();
+    };
+
+    // ==================== MESSAGING SYSTEM ====================
+    window.setChatTab = (t) => {
+      chatTab = t;
+      ['private', 'group', 'requests'].forEach(x => {
+        document.getElementById(`ctab-${x}`).className = x === t ? 'py-1.5 rounded-lg bg-[#FF1E2D] text-white transition' : 'py-1.5 rounded-lg text-slate-600 dark:text-slate-300 transition';
+      });
+      closeChatRoom();
+      renderChatList();
+    };
+
+    function renderChatList() {
+      const list = chats[chatTab] || [];
+      document.getElementById('chat-list-view').innerHTML = list.filter(c => !blockedUsers.includes(c.name)).map(c => `
+        <button onclick="openChatRoom('${c.id}')" class="w-full p-3 rounded-2xl bg-white dark:bg-[#141414] border border-slate-200 dark:border-white/10 flex items-center gap-3 text-left hover:border-[#FF1E2D]/50 transition">
+          <div class="relative shrink-0">
+            <img src="${c.avatar}" class="w-11 h-11 rounded-full object-cover" alt="${c.name}" />
+            <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full ${c.online ? 'bg-emerald-500' : 'bg-slate-500'} border-2 border-[#141414]"></span>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-xs font-extrabold truncate">${c.name}</p>
+            <p class="text-[11px] text-slate-500 truncate mt-0.5">${c.lastMsg}</p>
+          </div>
+          <i class="fa-solid fa-chevron-right text-[10px] text-slate-500"></i>
+        </button>
+      `).join('') || '<p class="text-xs text-slate-500 text-center py-8">No conversations here.</p>';
+    }
+
+    window.openChatRoom = (id) => {
+      const c = (chats[chatTab] || []).find(x => x.id === id);
+      if (!c) return;
+      activeChatId = id;
+      document.getElementById('chat-list-view').classList.add('hidden');
+      document.getElementById('chat-room-view').classList.remove('hidden');
+      document.getElementById('chat-peer-name').textContent = c.name;
+      document.getElementById('chat-peer-avatar').src = c.avatar;
+      document.getElementById('chat-peer-status').textContent = c.online ? 'Online' : 'Offline';
+      document.getElementById('chat-peer-dot').className = `absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full ${c.online ? 'bg-emerald-500' : 'bg-slate-500'} border-2 border-[#141414]`;
+      renderChatMessages(c);
+    };
+
+    window.closeChatRoom = () => {
+      activeChatId = null;
+      document.getElementById('chat-room-view').classList.add('hidden');
+      document.getElementById('chat-list-view').classList.remove('hidden');
+    };
+
+    function renderChatMessages(c) {
+      const box = document.getElementById('chat-messages');
+      box.innerHTML = c.messages.map((m, i) => `
+        <div class="flex ${m.self ? 'justify-end' : 'justify-start'}">
+          <div class="group relative max-w-[78%] px-3.5 py-2 rounded-2xl text-xs ${m.self ? 'bg-[#FF1E2D] text-white rounded-br-sm' : 'bg-white dark:bg-[#1F1F1F] rounded-bl-sm'}">
+            ${!m.self ? `<p class="text-[10px] font-bold text-[#FF1E2D] mb-0.5">${m.sender}</p>` : ''}
+            <p>${m.text}</p>
+            <div class="flex items-center justify-end gap-2 mt-1 text-[9px] opacity-70">
+              <span>${m.time}</span>
+              ${m.self ? `<button onclick="deleteMessage(${i})" title="Delete"><i class="fa-solid fa-trash"></i></button>` : ''}
+            </div>
+          </div>
+        </div>
+      `).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    window.sendChatMessage = (e) => {
+      e.preventDefault();
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text || !activeChatId) return;
+      const c = chats[chatTab].find(x => x.id === activeChatId);
+      c.messages.push({ sender: 'You', text, self: true, time: 'Now' });
+      c.lastMsg = text;
+      input.value = '';
+      renderChatMessages(c);
+    };
+
+    window.deleteMessage = (idx) => {
+      const c = chats[chatTab].find(x => x.id === activeChatId);
+      if (!c) return;
+      c.messages.splice(idx, 1);
+      renderChatMessages(c);
+      showToast('Message deleted');
+    };
+
+    window.toggleStickerBar = () => document.getElementById('sticker-bar').classList.toggle('hidden');
+    window.sendQuickEmoji = (em) => {
+      if (!activeChatId) return;
+      const c = chats[chatTab].find(x => x.id === activeChatId);
+      c.messages.push({ sender: 'You', text: em, self: true, time: 'Now' });
+      renderChatMessages(c);
+    };
+
+    window.sendChatAttachment = (e) => {
+      const f = e.target.files?.[0];
+      if (!f || !activeChatId) return;
+      const c = chats[chatTab].find(x => x.id === activeChatId);
+      c.messages.push({ sender: 'You', text: `📎 Shared ${f.type.startsWith('video') ? 'Video' : 'Photo'}: ${f.name}`, self: true, time: 'Now' });
+      renderChatMessages(c);
+      showToast('Attachment sent!');
+    };
+
+    window.toggleVoiceRecord = () => {
+      isRecordingVoice = !isRecordingVoice;
+      const btn = document.getElementById('voice-rec-btn');
+      if (isRecordingVoice) {
+        btn.classList.add('bg-[#FF1E2D]', 'text-white', 'pulse-red');
+        showToast('🎤 Recording voice message...');
+      } else {
+        btn.classList.remove('bg-[#FF1E2D]', 'text-white', 'pulse-red');
+        if (activeChatId) {
+          const c = chats[chatTab].find(x => x.id === activeChatId);
+          c.messages.push({ sender: 'You', text: '🎤 Voice message (0:04)', self: true, time: 'Now' });
+          renderChatMessages(c);
+        }
+        showToast('Voice message sent!');
+      }
+    };
+
+    window.blockActiveChatUser = () => {
+      const c = (chats[chatTab] || []).find(x => x.id === activeChatId);
+      if (!c) return;
+      if (!blockedUsers.includes(c.name)) blockedUsers.push(c.name);
+      closeChatRoom();
+      renderChatList();
+      showToast(`Blocked & reported ${c.name}`);
+    };
+
+    // ==================== CREATOR STUDIO & MONETIZATION (0 BASELINE) ====================
+    window.setStudioTab = (t) => {
+      studioSubTab = t;
+      ['overview', 'content', 'analytics', 'comments', 'earn'].forEach(x => {
+        document.getElementById(`stab-${x}`).className = x === t ? 'px-3 py-1.5 rounded-full bg-[#FF1E2D] text-white shrink-0' : 'px-3 py-1.5 rounded-full bg-slate-200 dark:bg-[#1F1F1F] shrink-0';
+      });
+      renderStudio();
+    };
+
+    function renderStudio() {
+      document.getElementById('studio-subs-hero').textContent = channelStats.subscribers.toLocaleString();
+      const area = document.getElementById('studio-content-area');
+
+      const subPct = Math.min(100, (channelStats.subscribers / 1000) * 100).toFixed(1);
+      const watchPct = Math.min(100, (channelStats.watchHours / 5000) * 100).toFixed(1);
+      const shortsPct = Math.min(100, (channelStats.shortsViews / 10000000) * 100).toFixed(2);
+
+      if (studioSubTab === 'earn') {
+        area.innerHTML = `
+          <div class="p-4 rounded-2xl bg-white dark:bg-[#141414] border border-slate-200 dark:border-white/10 space-y-4">
+            <div>
+              <h3 class="text-sm font-black">REDGRAM Partner Program</h3>
+              <p class="text-[11px] text-slate-500">Meet these requirements to unlock ad revenue sharing, memberships & gifts.</p>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-bold mb-1"><span>Subscribers</span><span>${channelStats.subscribers.toLocaleString()} / 1,000</span></div>
+              <div class="h-2 rounded-full bg-slate-200 dark:bg-[#1F1F1F] overflow-hidden"><div class="h-full bg-[#FF1E2D]" style="width:${subPct}%"></div></div>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-bold mb-1"><span>Public Watch Hours</span><span>${channelStats.watchHours.toLocaleString()} / 5,000 hrs</span></div>
+              <div class="h-2 rounded-full bg-slate-200 dark:bg-[#1F1F1F] overflow-hidden"><div class="h-full bg-[#FF1E2D]" style="width:${watchPct}%"></div></div>
+            </div>
+            <p class="text-[10px] font-bold text-center text-slate-500">OR</p>
+            <div>
+              <div class="flex justify-between text-xs font-bold mb-1"><span>Shorts Views</span><span>${channelStats.shortsViews.toLocaleString()} / 10,000,000</span></div>
+              <div class="h-2 rounded-full bg-slate-200 dark:bg-[#1F1F1F] overflow-hidden"><div class="h-full bg-[#FF1E2D]" style="width:${shortsPct}%"></div></div>
+            </div>
+            <button onclick="showToast('Keep creating original content to reach eligibility!')" class="w-full py-2.5 rounded-xl bg-[#1F1F1F] text-slate-400 text-xs font-bold">
+              ${channelStats.subscribers >= 1000 ? 'Apply for Monetization' : 'Not Eligible Yet (Starts at 0)'}
+            </button>
+          </div>
+        `;
+      } else if (studioSubTab === 'content') {
+        area.innerHTML = videos.map(v => `
+          <div class="p-2.5 rounded-xl bg-white dark:bg-[#141414] border border-slate-200 dark:border-white/10 flex gap-2.5 items-center">
+            <img src="${v.thumb}" class="w-20 h-12 rounded-lg object-cover shrink-0" alt="" />
+            <div class="flex-1 min-w-0">
+              <p class="text-xs font-bold truncate">${v.title}</p>
+              <p class="text-[10px] text-slate-500">${v.views} views • ${v.likes} likes</p>
+            </div>
+          </div>
+        `).join('');
+      } else {
+        area.innerHTML = `
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="p-3.5 rounded-2xl bg-white dark:bg-[#141414] border border-slate-200 dark:border-white/10">
+              <p class="text-[10px] text-slate-500 font-bold">Views</p>
+              <p class="text-xl font-black mt-0.5">${channelStats.views.toLocaleString()}</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-white dark:bg-[#141414] border border-slate-200 dark:border-white/10">
+              <p class="text-[10px] text-slate-500 font-bold">Watch time (hrs)</p>
+              <p class="text-xl font-black mt-0.5">${channelStats.watchHours.toLocaleString()}</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-white dark:bg-[#141414] border border-slate-200 dark:border-white/10">
+              <p class="text-[10px] text-slate-500 font-bold">Subscribers</p>
+              <p class="text-xl font-black text-[#FF1E2D] mt-0.5">${channelStats.subscribers.toLocaleString()}</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-white dark:bg-[#141414] border border-slate-200 dark:border-white/10">
+              <p class="text-[10px] text-slate-500 font-bold">Shorts Views</p>
+              <p class="text-xl font-black mt-0.5">${channelStats.shortsViews.toLocaleString()}</p>
+            </div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-white dark:bg-[#141414] border border-slate-200 dark:border-white/10">
+            <p class="text-xs font-extrabold mb-2">Channel Growth (Live Demo)</p>
+            <p class="text-[11px] text-slate-500 mb-3">Play videos, subscribe, or upload Shorts to see your 0 baseline stats grow in real time!</p>
+            <button onclick="setStudioTab('earn')" class="w-full py-2 rounded-xl bg-[#FF1E2D] text-white text-xs font-bold">View Monetization Progress</button>
+          </div>
+        `;
+      }
+    }
+
+    window.resetChannelStats = () => {
+      channelStats = { ...defaultStats };
+      saveStats();
+      renderStudio();
+      closeModal('settings-modal');
+      showToast('Channel stats reset to 0!');
+    };
+
+    // ==================== INIT ====================
+    renderCategoryPills();
+    window.renderHomeFeed();
+    renderShorts();
+    renderStudio();
+    applyLang();
+  </script>
+</body>
+</html>
